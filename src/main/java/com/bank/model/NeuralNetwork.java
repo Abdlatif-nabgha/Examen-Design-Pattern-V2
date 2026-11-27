@@ -74,27 +74,21 @@ public final class NeuralNetwork {
         }
     }
 
-    public void executeFit(Runnable trainingProcess) {
+    public synchronized void executeFit(Runnable trainingProcess) {
         Objects.requireNonNull(trainingProcess, "trainingProcess must not be null");
-        synchronized (this) {
-            if (!(state instanceof TrainingState)) {
-                stateBeforeTraining = state;
-                transitionTo(new TrainingState());
-            }
+        if (!(state instanceof TrainingState)) {
+            stateBeforeTraining = state;
+            transitionTo(new TrainingState());
         }
         try {
             trainingProcess.run();
         } catch (RuntimeException | Error failure) {
-            synchronized (this) {
-                transitionTo(stateBeforeTraining);
-                stateBeforeTraining = null;
-            }
+            transitionTo(stateBeforeTraining);
+            stateBeforeTraining = null;
             throw failure;
         }
-        synchronized (this) {
-            transitionTo(new TrainedState());
-            stateBeforeTraining = null;
-        }
+        transitionTo(new TrainedState());
+        stateBeforeTraining = null;
     }
 
     public synchronized void transitionTo(NetworkState newState) {
@@ -103,6 +97,14 @@ public final class NeuralNetwork {
         if (previous.getClass() == newState.getClass()) {
             return;
         }
+        boolean validTransition = previous instanceof ConstructionState && newState instanceof TrainingState
+                || previous instanceof TrainedState && newState instanceof TrainingState
+                || previous instanceof TrainingState
+                && (newState instanceof TrainedState || newState instanceof ConstructionState);
+        if (!validTransition) {
+            throw new IllegalStateException(
+                    "invalid network state transition: " + previous.getName() + " -> " + newState.getName());
+        }
         state = newState;
         for (StateObserver observer : observers) {
             observer.onStateChanged(this, previous, newState);
@@ -110,6 +112,9 @@ public final class NeuralNetwork {
     }
 
     public double[] forward(double[] input) {
+        if (!(state instanceof TrainedState)) {
+            throw new IllegalStateException("the network must be trained before prediction");
+        }
         InputLayer inputLayer = (InputLayer) layers.get(0);
         inputLayer.setInput(input);
         double[] output = inputLayer.forward();

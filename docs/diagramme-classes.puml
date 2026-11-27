@@ -1,0 +1,128 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+package "com.bank.activation" {
+  interface ActivationFunction {
+    +activate(value: double): double
+  }
+  class IdentityActivation
+  class SigmoidActivation
+  interface LegacyActivationFunction {
+    +calculate(value: double): double
+  }
+  class LegacyActivationAdapter
+}
+
+package "com.bank.model" {
+  class NeuralNetwork {
+    -layers: List<Layer>
+    -state: NetworkState
+    +train(): void
+    +fit(trainingProcess: Runnable): void
+    +predict(input: double[]): double[]
+    +addObserver(observer: StateObserver): void
+    +removeObserver(observer: StateObserver): void
+  }
+  interface NeuralNetworkOperations {
+    +getState(): NetworkState
+    +train(): void
+    +fit(trainingProcess: Runnable): void
+    +predict(input: double[]): double[]
+  }
+  class Neuron {
+    -bias: double
+    -output: double
+    -activationFunction: ActivationFunction
+    +calculateOutput(): double
+  }
+  class Connection {
+    -weight: double
+    +getSource(): Neuron
+    +getDestination(): Neuron
+  }
+}
+
+package "com.bank.model.layer" {
+  abstract class Layer {
+    -name: String
+    -neurons: List<Neuron>
+    +forward(): double[]
+  }
+  class InputLayer {
+    +setInput(input: double[]): void
+  }
+  class HiddenLayer
+  class OutputLayer
+  abstract class LayerDecorator
+  class LoggingLayerDecorator
+}
+
+package "com.bank.model.state" {
+  interface NetworkState {
+    +getName(): String
+    +train(network: NeuralNetwork): void
+    +fit(network: NeuralNetwork, process: Runnable): void
+    +predict(network: NeuralNetwork, input: double[]): double[]
+  }
+  class ConstructionState
+  class TrainingState
+  class TrainedState
+}
+
+package "com.bank.observer" {
+  interface StateObserver {
+    +onStateChanged(network, previous, current): void
+  }
+}
+
+package "com.bank.security" {
+  annotation RequiresRole
+  class SecurityContext
+  class AccessDeniedException
+}
+
+package "com.bank.aop" {
+  class LoggingAspect
+  class SecurityAspect
+  class NeuralNetworkAopProxy
+}
+
+ActivationFunction <|.. IdentityActivation
+ActivationFunction <|.. SigmoidActivation
+ActivationFunction <|.. LegacyActivationAdapter
+LegacyActivationAdapter --> LegacyActivationFunction : delegates
+Neuron --> ActivationFunction : strategy
+Connection --> Neuron : source
+Connection --> Neuron : destination
+
+Layer o-- "1..*" Neuron
+Layer <|-- InputLayer
+Layer <|-- HiddenLayer
+Layer <|-- OutputLayer
+Layer <|-- LayerDecorator
+LayerDecorator o--> Layer : decorates
+LayerDecorator <|-- LoggingLayerDecorator
+
+NeuralNetwork *-- "2..*" Layer
+NeuralNetwork --> NetworkState : current state
+NetworkState <|.. ConstructionState
+NetworkState <|.. TrainingState
+NetworkState <|.. TrainedState
+NeuralNetwork --> "0..*" StateObserver : notifies
+
+NeuralNetworkOperations <|.. NeuralNetwork
+NeuralNetworkAopProxy ..> NeuralNetworkOperations : creates proxy
+NeuralNetworkAopProxy ..> LoggingAspect : installs
+NeuralNetworkAopProxy ..> SecurityAspect : installs
+SecurityAspect ..> RequiresRole : checks
+SecurityAspect ..> SecurityContext : checks role
+SecurityAspect ..> AccessDeniedException : throws
+
+note right of NeuralNetworkAopProxy
+Use the returned NeuralNetworkOperations
+proxy as the application entry point.
+TRAINER: train / fit
+PREDICTOR: predict
+end note
+@enduml

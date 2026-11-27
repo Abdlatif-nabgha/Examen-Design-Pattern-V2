@@ -112,9 +112,10 @@ public final class NeuralNetwork {
     public double[] forward(double[] input) {
         InputLayer inputLayer = (InputLayer) layers.get(0);
         inputLayer.setInput(input);
+        double[] output = inputLayer.forward();
         for (int i = 1; i < layers.size(); i++) {
-            layers.get(i).forward();
+            output = layers.get(i).forward();
         }
-        return layers.get(layers.size() - 1).forward();
+        return output;
     }
 }

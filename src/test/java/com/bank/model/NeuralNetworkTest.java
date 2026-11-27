@@ -31,7 +31,7 @@ class NeuralNetworkTest {
         network.fit(() -> {
         });
         assertEquals(TrainedState.class, network.getState().getClass());
-        assertArrayEquals(new double[]{6.5}, network.predict(new double[]{2.0}), 1e-12);
+        assertArrayEquals(new double[]{3.5}, network.predict(new double[]{2.0}), 1e-12);
     }
 
     @Test
@@ -62,13 +62,14 @@ class NeuralNetworkTest {
 
     private NeuralNetwork createNetwork() {
         Neuron input = new Neuron(0.0, new IdentityActivation());
+        Neuron hidden = new Neuron(1.0, new IdentityActivation());
         Neuron output = new Neuron(0.5, new IdentityActivation());
-        new Connection(input, output, 1.0);
+        new Connection(input, hidden, 1.0);
+        new Connection(hidden, output, 1.0);
         return new NeuralNetwork(List.of(
                 new InputLayer("input", List.of(input)),
-                new HiddenLayer("hidden", List.of(new Neuron(0.0, new IdentityActivation()))),
+                new HiddenLayer("hidden", List.of(hidden)),
                 new OutputLayer("output", List.of(output))
-        )) {
-        };
+        ));
     }
 }

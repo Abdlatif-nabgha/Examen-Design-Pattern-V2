@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-public final class NeuralNetwork {
+public final class NeuralNetwork implements NeuralNetworkOperations {
     private final List<Layer> layers;
     private final List<StateObserver> observers = new CopyOnWriteArrayList<>();
     private volatile NetworkState state = new ConstructionState();
